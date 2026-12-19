@@ -132,6 +132,15 @@ short and give the reason, so a later edge case can be judged against it.
   advisory board, mathlib maintainer admissions, leanprover.community gmail,
   Palomar maintainers, CI admins, Zulip mods meta, and lean-fro releases, all
   hands and all teams. Report the count in one line.
+  Never mark read anything in Kim's interests (her list, 2026-12-19). Channels:
+  Autoformalization, Kernel verification, Lean Pool, metaprogramming /
+  tactics, Riemann Hypothesis, Computer algebra, formal-papers (prerelease),
+  Symplectic Geometry Autoformalization, grind. Topics anywhere whose title
+  mentions: resolution of singularities, linters, junk values,
+  autoformalization, con-pastel, exposing functions, RH/ERH, tools for searching
+  Lean theorems, auto-formalization performance, dyadic lemmas.
+  On 2026-12-19 the first pass marked 880 such messages read before this list
+  existed, and had to put them back.
   Recent topics judged by title, unsubscribing and muting stay proposals in
   `.decisions/ref/zulip-markread-proposal.md` for her to approve. When she
   moves a topic or channel between lists, update these rules to match.
