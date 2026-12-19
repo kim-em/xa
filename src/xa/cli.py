@@ -471,7 +471,7 @@ def cmd_open(args) -> int:
             )
         )
         chosen_agent = (agent or previous.agent) if reopening else (agent or action.agent)
-        inspecting = args.dry_run or args.show_prompt
+        inspecting = args.dry_run or args.show_prompt or args.print_json
         marker = Path(previous.marker) if reopening and previous.marker else _work_marker(
             item["uid"], item["state_key"], action.id
         )
@@ -525,6 +525,16 @@ def cmd_open(args) -> int:
                 )
     except ActionError as exc:
         raise SystemExit(f"xa: {exc}")
+
+    if args.print_json:
+        json.dump(_launch_spec(item, action, launch, chosen_agent,
+                               previous if reopening else None), sys.stdout, indent=1)
+        print()
+        return 0
+
+    if args.adopt:
+        return _adopt(args, snapshot, item, action, launch, chosen_agent, store,
+                      previous if reopening else None)
 
     if args.dry_run:
         if action.kind == "session":
@@ -648,6 +658,70 @@ def cmd_open(args) -> int:
         )
         _publish_work(snapshot, item["uid"], work)
     return rc
+
+
+def _launch_spec(item, action, launch, agent, previous) -> dict[str, Any]:
+    """What `xa open` would start, for a client that starts it itself.
+
+    `session` names the durable session already working on this item, when
+    there is one, so the client can open that instead of starting a rival.
+    """
+    session = None
+    if previous is not None and action.kind == "session" and previous.session_name:
+        session = {
+            "name": previous.session_name,
+            "folder": previous.session_registry,
+            "cwd": previous.session_cwd,
+            "agent": previous.agent,
+            "status": previous.status,
+        }
+    return {
+        "uid": item["uid"],
+        "state_key": item["state_key"],
+        "monitor": item["monitor"],
+        "action": action.id,
+        "label": action.label,
+        "kind": action.kind,
+        "agent": agent,
+        "cwd": str(launch.cwd),
+        "prompt": launch.prompt,
+        "command": None if action.kind == "session" else launch.command,
+        "session": session,
+    }
+
+
+def _adopt(args, snapshot, item, action, launch, agent, store, previous) -> int:
+    """Record a session another client started from `--print-json`.
+
+    The client ran `ai-tmux new` itself; this files it exactly as `xa open`
+    files its own, so `xa` shows it in progress, a later `xa open` reattaches
+    it, and the collector retires it once it leaves the ai-tmux registry.
+    """
+    if action.kind != "session":
+        raise SystemExit(f"xa: only session actions can adopt a session; {action.id} is {action.kind}")
+    if previous is not None:
+        raise SystemExit(
+            f"xa: {previous.session_name or 'another session'} is already working on {item['uid']}"
+        )
+    owner = Path(args.owner).expanduser() if args.owner else launch.cwd
+    work = store.claim_work(
+        item["uid"], item["state_key"], item["monitor"], action.id, agent,
+        session_backend="ai-tmux", session_cwd=str(launch.cwd),
+        session_name=args.adopt, session_owner=str(owner),
+    )
+    if work is None:
+        raise SystemExit("xa: another session is already starting on this item")
+    work = store.set_work_session_name(
+        item["uid"], item["state_key"], action.id, args.adopt,
+        session_backend="ai-tmux", session_cwd=str(launch.cwd), session_owner=str(owner),
+    )
+    if work is None:
+        raise SystemExit("xa: the session could not be recorded")
+    store.log_action(item["uid"], action.id, agent, "manual",
+                     detail=f"adopted ai-tmux session {args.adopt} --folder {owner}")
+    _publish_work(snapshot, item["uid"], work)
+    print(f"{action.label} → {agent} in {launch.cwd} (session {args.adopt})")
+    return 0
 
 
 def cmd_investigate(args) -> int:
@@ -1044,6 +1118,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--claude", action="store_true", help="use Claude instead of the configured agent")
     s.add_argument("--dry-run", action="store_true", help="print the command and prompt, launch nothing")
     s.add_argument("--show-prompt", action="store_true", help="print just the rendered prompt")
+    s.add_argument("--print-json", action="store_true",
+                   help="print what would be launched (agent, cwd, prompt, any running session) as JSON; launch nothing")
+    s.add_argument("--adopt", metavar="NAME",
+                   help="record ai-tmux session NAME, started by another client from --print-json, as this item's work")
+    s.add_argument("--owner", metavar="FOLDER",
+                   help="with --adopt: the folder NAME is registered under (default: the action's cwd)")
 
     s = add("investigate", cmd_investigate,
             "have an agent work out what is wrong, without fixing it")

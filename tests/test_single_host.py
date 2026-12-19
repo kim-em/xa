@@ -401,3 +401,72 @@ prompt = "prompts/fix.md"
     out = capsys.readouterr().out
     assert "WT_CLAUDE_PROMPT" in out
     assert "Reopening" not in out
+
+
+def test_print_json_describes_the_launch_and_starts_nothing(home, monkeypatch, capsys):
+    configure_session_action(home)
+    monkeypatch.setattr(
+        "xa.sessions.create", lambda *args, **kwargs: pytest.fail("launched a session")
+    )
+
+    assert cli.main(["open", "m/k", "--print-json"]) == 0
+    spec = json.loads(capsys.readouterr().out)
+    item = json.loads(cli.snapshot_path().read_text())["items"][0]
+    assert spec["uid"] == "m/k"
+    assert spec["state_key"] == item["state_key"]
+    assert spec["action"] == "fix"
+    assert spec["label"] == "Fix it"
+    assert spec["kind"] == "session"
+    assert spec["agent"] == "claude"
+    assert spec["cwd"] == str(home)
+    assert spec["prompt"] == "Fix the thing"
+    assert spec["session"] is None
+    assert Store(cli.db_path()).work_for("m/k", item["state_key"], "fix") is None
+
+
+def test_print_json_names_the_session_already_working(home, monkeypatch, capsys):
+    configure_session_action(home)
+    item = json.loads(cli.snapshot_path().read_text())["items"][0]
+    store = Store(cli.db_path())
+    store.start_work(
+        "m/k", item["state_key"], "m", "fix", "codex",
+        session_name="ai-codex-7", session_backend="ai-tmux",
+        session_cwd=str(home), session_owner=str(home / "owner"),
+    )
+    store.set_work_status("m/k", item["state_key"], "fix", "active")
+    monkeypatch.setattr("xa.sessions.is_registered", lambda name, cwd: True)
+
+    assert cli.main(["open", "m/k", "--print-json"]) == 0
+    spec = json.loads(capsys.readouterr().out)
+    assert spec["agent"] == "codex"
+    assert spec["session"] == {
+        "name": "ai-codex-7", "folder": str(home / "owner"), "cwd": str(home),
+        "agent": "codex", "status": "active",
+    }
+
+
+def test_adopt_records_a_session_started_elsewhere(home, monkeypatch, capsys):
+    configure_session_action(home)
+    monkeypatch.setattr(
+        "xa.sessions.create", lambda *args, **kwargs: pytest.fail("launched a session")
+    )
+    monkeypatch.setattr(
+        "xa.sessions.attach", lambda *args, **kwargs: pytest.fail("attached a session")
+    )
+
+    assert cli.main(["open", "m/k", "--adopt", "ai-claude-9"]) == 0
+    item = json.loads(cli.snapshot_path().read_text())["items"][0]
+    work = Store(cli.db_path()).work_for("m/k", item["state_key"], "fix")
+    assert work.status == "active"
+    assert work.session_backend == "ai-tmux"
+    assert work.session_name == "ai-claude-9"
+    assert work.session_registry == str(home)
+    published = item["work"]["fix"]
+    assert published["status"] == "active"
+    assert published["session_name"] == "ai-claude-9"
+    assert published["session_folder"] == str(home)
+
+    # A second client is told the item is taken rather than filing a rival.
+    monkeypatch.setattr("xa.sessions.is_registered", lambda name, cwd: True)
+    with pytest.raises(SystemExit, match="ai-claude-9 is already working"):
+        cli.main(["open", "m/k", "--adopt", "ai-claude-10"])

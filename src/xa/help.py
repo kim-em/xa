@@ -134,6 +134,12 @@ ACTIONS = """
   xa open <item> --codex     use Codex instead of the configured agent
   xa prompt <action>         edit what the session is told
 
+Another client (an app with a sidebar, say) can start a session action itself:
+`xa open <item> [action] --print-json` prints the agent, working directory and
+prompt `xa open` would use, and any session already working on the item, and
+launches nothing; `xa open <item> [action] --adopt NAME [--owner FOLDER]` then
+records the ai-tmux session it started, exactly as `xa open` records its own.
+
 The point of collecting evidence eagerly is that escalation hands an agent
 everything the check already worked out. A session for a failing build starts
 from the failing files, lines and diagnostics, not from a URL and an instruction

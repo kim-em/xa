@@ -274,6 +274,10 @@ class WorkSession:
             "status": self.status,
             "started_at": self.started_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
+            # Where a durable session can be found again, so a client reading
+            # the snapshot can open the worker session without asking xa.
+            "session_name": self.session_name,
+            "session_folder": self.session_registry or None,
         }
 
 
