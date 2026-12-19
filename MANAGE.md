@@ -45,7 +45,8 @@ is the one this file is meant to shrink over time (see "Standing policy").
    and `xa why <uid>`: still running, finished, or stuck?
 5. **Report** per the decisions-ledger skill: "Being worked on", then the
    output of `ledger.sh list`, pasted whole. Keep anything else to a few lines;
-   Kim is not reading it.
+   Kim is not reading it. Give times in Kim's zone labelled "AEDT"
+   (or "AEST" outside daylight saving), never "Sydney" (Kim, 2026-12-20).
 6. **Schedule** the next iteration with ScheduleWakeup. 1800s when nothing is
    moving; most monitors run every 30 minutes or less often, so polling faster
    only re-reads the same snapshot. 600s while a fix the loop just pushed is
