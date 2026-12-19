@@ -145,14 +145,12 @@ Recorded so the first iteration does not rediscover them:
   problem: Mathlib master is on v4.38.0-rc1 and Tau Ceti on v4.37.0, so the
   pin cannot move until the toolchain does. Ask before opening a session.
 - `session-backups/job`: carica only; hand off.
-- `mathlib-nightly-pins/scan/TauCetiProject/tauceti-roadmap-claims` returns
-  404: stale watch-list entry. Handle.
-- `machines/unreachable` names persica with "UNKNOWN port 65535", which looks
-  like a lookup failure on carica rather than persica being down. Read the
-  `machines` monitor here to see where that string comes from; if the bug is in
-  the monitor, fix it (it reaches carica on its next pull); otherwise hand off.
-- The `tauceti` monitor's `bors` action and `prompts/tauceti-bors.md` still
-  talk about bors, which Tau Ceti no longer uses; they should point at
-  `tauceti-queue`. Handle.
-- `tests/test_personal_log.py::test_consecutive_missed_weeks_keep_the_original_age`
-  fails in `~/metacortex/xa`, predating 2026-12-19's changes. Handle.
+- Fixed on 2026-12-19, so expect these to clear without action:
+  `mathlib-nightly-pins/scan/TauCetiProject/tauceti-roadmap-claims` (the repo
+  has no branches; clears on the weekly scan's next run), the personal-log test
+  (deadline now computed in Sydney time), the `tauceti` ready-to-merge action
+  (now the merge queue, not bors).
+- `machines/unreachable` for persica: persica is shut overnight, and that
+  monitor's thresholds already allow for it. Its "UNKNOWN port 65535" wording
+  is fixed in metacortex `a1c112e`, but the monitor runs on carica, so the fix
+  arrives only when carica pulls `~/metacortex`, which only Kim can trigger.
