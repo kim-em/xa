@@ -94,6 +94,18 @@ that generalises ("yes, always do that", "don't ask me about these"), add or
 change a line here in the same turn, commit it, and say so. Keep each line
 short and give the reason, so a later edge case can be judged against it.
 
+### Route, don't ask: Palomar, LeanEval, Tau Ceti
+
+Kim (2026-12-19): don't ask her about Palomar, LeanEval or Tau Ceti here.
+Each has a manager session on an `ongoing` card in `~/metacortex/todo/`:
+C25 Palomar (`palomar-healthy`), C30 LeanEval (`lean-eval-healthy`), C17 Tau
+Ceti (`tauceti-throughput`). Pass an item to its manager with
+`cd ~/metacortex && scripts/checkins say <card> "<facts, links, what is wanted>"`,
+once, with the checking already done, and note it in the working record. If `say`
+refuses (Kim has a draft in that pane, or no agent is in front), try again next
+iteration. Never put these in the ledger. Items that only *mention* one of these
+(a person asking Kim something personal, say) are still Kim's.
+
 ### Handle without asking
 
 - **Monitors that measure wrong.** When an item's claim is false on checking
