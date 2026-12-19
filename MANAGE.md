@@ -103,7 +103,10 @@ Ceti (`tauceti-throughput`). Pass an item to its manager with
 `cd ~/metacortex && scripts/checkins say <card> "<facts, links, what is wanted>"`,
 once, with the checking already done, and note it in the working record. If `say`
 refuses (Kim has a draft in that pane, or no agent is in front), try again next
-iteration. Never put these in the ledger. Items that only *mention* one of these
+iteration. If it reports the manager `dead` (no session), keep the message in
+the working record, retry each iteration, and say once in the report that the
+card has no running manager; that is a fact for Kim, not a question about the
+project. Never put these in the ledger. Items that only *mention* one of these
 (a person asking Kim something personal, say) are still Kim's.
 
 ### Handle without asking
