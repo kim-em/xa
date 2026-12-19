@@ -122,8 +122,19 @@ short and give the reason, so a later edge case can be judged against it.
   2. channels and topics with *nothing* she needs to read, marked "mark read"
      and/or "mute": bots, stale threads, channels she has already muted that still hold unreads.
   One ledger entry points at the file. Refresh it when something new and
-  important arrives, not every iteration. Marking read and muting are hers
-  to approve, as are `xa`'s own `zulip-buried` "Draft a reply" actions.
+  important arrives, not every iteration.
+- **Zulip housekeeping by rule** (Kim, 2026-12-19: "I want much more help
+  marking stuff as read"). Once a day, through the API, mark read on both sites:
+  topics whose newest unread is 14+ days old, that don't mention her, and that
+  she hasn't posted in; her muted topics; the per-person `<name> moderation`
+  topics in #Zulip mods; and `maintainer merge: *` and `queueboard bot actions`
+  in #mathlib reviewers. Skip these channels entirely: Tau Ceti scientific
+  advisory board, mathlib maintainer admissions, leanprover.community gmail,
+  Palomar maintainers, CI admins, Zulip mods meta, and lean-fro releases, all
+  hands and all teams. Report the count in one line.
+  Recent topics judged by title, unsubscribing and muting stay proposals in
+  `.decisions/ref/zulip-markread-proposal.md` for her to approve. When she
+  moves a topic or channel between lists, update these rules to match.
 - **Small things.** Kim said on 2026-12-19 that the small cleanups are the
   loop's to do. That covers: broken or flaky tests (fix the cause, whether it
   is the test or the monitor); stale references in a watch list (follow a
