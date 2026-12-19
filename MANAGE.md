@@ -71,6 +71,16 @@ is the one this file is meant to shrink over time (see "Standing policy").
   monitors, `.venv/bin/pytest` here for the engine. A failing test is yours
   to fix (see policy), but in its own commit, not folded into another change.
 
+## Look in the system, not just the conversation
+
+Before writing "needs Kim" or "unknown" about something a message asks for,
+check the system it is about. Chat says what someone believes; the system says
+what is true. On 2026-12-19 a ledger entry asked Kim whether the Forgejo
+reviewers team existed. It had existed, synced automatically, since 9 Dec, and the
+read-only token in `~/.config/tauceti-forgejo/readiness-token` would have shown
+it in one call. Kim's credentials under `~/.config` and `~/metacortex/.credentials`
+may be used for **reads**; never use a token to write.
+
 ## Standing policy
 
 This section is the part that grows. When Kim answers a ledger entry in a way
