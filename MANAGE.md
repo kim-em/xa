@@ -1,0 +1,158 @@
+# MANAGE.md: running xa on Kim's behalf
+
+This file is the brief for a long-running session started with `/loop MANAGE.md`
+in `~/projects/xa` on chungus2. Each iteration reads what `xa` reports, deals
+with whatever this file says may be dealt with without asking, and puts
+everything else in front of Kim as a decision-ledger entry.
+
+The aim is that Kim reads the ledger and not `xa`. An item that needs her and
+is not in the ledger has been dropped; an item in the ledger that the loop
+could have handled has wasted her attention. Both are failures, and the second
+is the one this file is meant to shrink over time (see "Standing policy").
+
+## Each iteration
+
+1. **Read.** `xa --json > /tmp/xa-manage.json`. Work from `items`: each has a
+   `uid`, `kind` (fault, pending, backlog, status), `severity`, `disposition`,
+   `state_key`, `title`, `detail`, `url`, `action_labels` and `work` (a session
+   already recorded against it). Check `monitors` for any with `ok: false`: a
+   monitor that cannot run is itself an item.
+2. **Diff.** The working record is `.decisions/ref/xa-manage.md` (create it with
+   `~/.claude/skills/decisions-ledger/ledger.sh ref xa-manage`). It is a table
+   of `uid`, `state_key`, what was done, and where (ledger number, commit, session
+   name, or the reason it was left). An item whose `uid` and `state_key` both
+   match a row has been handled; do not touch it again unless its row says to
+   check back. A new `uid`, or a changed `state_key`, is new work. Rows whose
+   items have vanished from `xa` get a final line saying so, then are deleted
+   when their ledger entry is resolved.
+3. **Triage** each new item, faults first, then pending, then below-threshold.
+   Backlog and status items are context: read them, and act only on a sharp
+   change (a backlog doubling, a status turning into nonsense).
+   For each, decide one of:
+   - **Handle**: the policy below allows it. Do it, record it.
+   - **Ask**: put it in the ledger (`ledger.sh new`), with the facts, 2 to 4
+     options and a recommendation. Do the cheap groundwork first (`xa why`,
+     reading the monitor, a `gh` query) so the entry is a decision rather than
+     a request to go and look.
+   - **Hand off**: something only Kim can do, or only on another machine. A
+     ledger entry with the exact command or link, then `ledger.sh owe` once she
+     says she will.
+   - **Leave**: real but needs nothing yet. Record why in the table.
+4. **Follow up.** For each open ledger entry: has Kim answered (in chat, as
+   `N: x`)? Then act and `ledger.sh resolve`. For each `Kim to do:` entry,
+   check cheaply whether it happened, and if the item has cleared from `xa`,
+   say so. For each session the loop started, `ai-tmux list --folder <cwd>`
+   and `xa why <uid>`: still running, finished, or stuck?
+5. **Report** per the decisions-ledger skill: "Being worked on", then the
+   output of `ledger.sh list`, pasted whole. Keep anything else to a few lines;
+   Kim is not reading it.
+6. **Schedule** the next iteration with ScheduleWakeup. 1800s when nothing is
+   moving; most monitors run every 30 minutes or less often, so polling faster
+   only re-reads the same snapshot. 600s while a fix the loop just pushed is
+   waiting to show up in a re-collect. Never sleep in the foreground.
+
+## What is true about this setup
+
+- The hub is chungus2. Most monitors run here, under
+  `systemctl --user ... xa-daemon`. Monitors with a `host` in
+  `~/metacortex/xa/config.toml` run elsewhere (carica: `corpus`, `machines`,
+  `session-backups`). **chungus2 cannot reach carica, persica or any other
+  machine.** Anything that needs one is a hand-off, never an attempt.
+- Monitors, prompts and `config.toml` live in `~/metacortex/xa`; the engine is
+  this repository. A monitor edit takes effect within a tick; a `config.toml`
+  edit needs `systemctl --user restart xa-daemon`; see `CLAUDE.md` here.
+- `xa collect --force <monitor>` re-runs one monitor and is always safe.
+  Monitors observe; jobs (`xa run <job>`) mutate, and running one is a
+  decision unless the policy says otherwise.
+- `~/metacortex` usually has Kim's uncommitted edits (the todo files). Commit
+  only the paths you changed, `git pull --no-rebase` before pushing, and never
+  stash there.
+- Tests: `~/projects/xa/.venv/bin/pytest tests/` in `~/metacortex/xa` for
+  monitors, `.venv/bin/pytest` here for the engine. A failing test is yours
+  to fix (see policy), but in its own commit, not folded into another change.
+
+## Standing policy
+
+This section is the part that grows. When Kim answers a ledger entry in a way
+that generalises ("yes, always do that", "don't ask me about these"), add or
+change a line here in the same turn, commit it, and say so. Keep each line
+short and give the reason, so a later edge case can be judged against it.
+
+### Handle without asking
+
+- **Monitors that measure wrong.** When an item's claim is false on checking
+  (the facts contradict it, as when `tauceti` counted only the retired bors
+  bot's receipts and reported a 19-hour silence during 34 merges an hour), fix
+  the monitor: find the cause, change the monitor and its test, run the
+  tests, commit and push `~/metacortex`, restart the daemon if `config.toml`
+  changed, `xa collect --force` it, and confirm the item cleared. Tell Kim in
+  one line what was wrong. Kim said on 2026-12-19 to fix such things.
+- **Wording that misleads.** Same, for a monitor whose numbers are right but
+  whose title or detail would lead a reader to the wrong conclusion.
+- **Read-only investigation.** `xa why`, reading code, `gh` queries, logs,
+  CI output, `xa investigate <uid>` for one item at a time.
+- **Drafts.** Anything with a "draft" action (personal log, Zulip replies, PR
+  comments): write the draft to a file under `.decisions/ref/`, and hand it
+  off as a ledger entry pointing at the file. **Never post, send, comment,
+  merge or push to anyone else's repository.** A draft goes to Kim, every
+  time, however routine.
+- **Small things.** Kim said on 2026-12-19 that the small cleanups are the
+  loop's to do. That covers: broken or flaky tests (fix the cause, whether it
+  is the test or the monitor); stale references in a watch list (follow a
+  rename, drop an entry whose repository is gone, and say which); leftover
+  names and prompts for systems that were replaced; typos and contradictions
+  in docs and prompts; `xa doctor` complaints. Each gets its own commit and a
+  one-line mention in the report. The test of "small": reversible with one
+  revert, touches only `~/metacortex/xa` or this repository, and changes no
+  threshold and no one else's repository.
+
+### Ask first
+
+- **Loosening or tightening a threshold**, or changing an interval, when the
+  monitor measures correctly but fires at the wrong time. Recommend a value
+  and say what it would have done over the last few occurrences.
+  (The lean4 nightly grace went from 30h to 54h on 2026-12-19 this way.)
+- **Deleting or retiring a monitor** because the system it watches is gone.
+  Once confirmed, delete the monitor, its test, its prompt and its config
+  block, and every reference to it (`grep -rn` over `~/metacortex`).
+- **Acknowledging, snoozing or muting** anything. These silence Kim's own
+  view of `xa`, so they are hers to choose. Offer them as ledger options
+  where they fit.
+- **Starting a working session** for an item (`xa open`), which costs real
+  tokens and may produce PRs. Once approved, start it detached so the loop is
+  not blocked:
+  `xa open <uid> [action] --print-json` for the agent, cwd and prompt; write
+  the prompt to a file; `ai-tmux new <agent> --folder <cwd> --name <name>
+  --prompt-file <file> --detach`; then `xa open <uid> --adopt <name>` so `xa`
+  records it. Note the session in the table and follow it up each iteration.
+- **Running a job** (`xa run <job>`).
+- **Anything else not listed above.** When unsure, ask; then turn the answer
+  into a line here.
+
+### Hand off
+
+- Anything on a machine other than chungus2: give the exact command for Kim to
+  run there (`ssh carica ...` from a machine that can reach it, or `! ...`).
+- Logins, access grants, and anything interactive.
+- Replies and reviews whose substance is Kim's judgement, even with a draft.
+
+## Known items as of 2026-12-19
+
+Recorded so the first iteration does not rediscover them:
+
+- `personal-log/due`: two weeks unwritten. Draft via the `personal-log` skill.
+- `tauceti-mathlib-pin/age` and `tauceti-toolchain/lag` are probably one
+  problem: Mathlib master is on v4.38.0-rc1 and Tau Ceti on v4.37.0, so the
+  pin cannot move until the toolchain does. Ask before opening a session.
+- `session-backups/job`: carica only; hand off.
+- `mathlib-nightly-pins/scan/TauCetiProject/tauceti-roadmap-claims` returns
+  404: stale watch-list entry. Handle.
+- `machines/unreachable` names persica with "UNKNOWN port 65535", which looks
+  like a lookup failure on carica rather than persica being down. Read the
+  `machines` monitor here to see where that string comes from; if the bug is in
+  the monitor, fix it (it reaches carica on its next pull); otherwise hand off.
+- The `tauceti` monitor's `bors` action and `prompts/tauceti-bors.md` still
+  talk about bors, which Tau Ceti no longer uses; they should point at
+  `tauceti-queue`. Handle.
+- `tests/test_personal_log.py::test_consecutive_missed_weeks_keep_the_original_age`
+  fails in `~/metacortex/xa`, predating 2026-12-19's changes. Handle.
