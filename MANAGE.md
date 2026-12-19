@@ -75,11 +75,17 @@ is the one this file is meant to shrink over time (see "Standing policy").
 
 Before writing "needs Kim" or "unknown" about something a message asks for,
 check the system it is about. Chat says what someone believes; the system says
-what is true. On 2026-12-19 a ledger entry asked Kim whether the Forgejo
-reviewers team existed. It had existed, synced automatically, since 9 Dec, and the
-read-only token in `~/.config/tauceti-forgejo/readiness-token` would have shown
-it in one call. Kim's credentials under `~/.config` and `~/metacortex/.credentials`
-may be used for **reads**; never use a token to write.
+what is true now. Kim's credentials under `~/.config` and
+`~/metacortex/.credentials` may be used for **reads**; never use a token to
+write (the Tau Ceti Forgejo read-only one is
+`~/.config/tauceti-forgejo/readiness-token`).
+
+And check *when* it became true, from the system itself. Code in a repository
+is not code that is running: on 2026-12-19 the loop told Kim the Forgejo
+reviewers sync had been in place since 9 Dec, because its unit file was
+committed then. Kim had deployed it the day before. Date a fact from the
+deployment, a log, or the person who did it, and say "since at least" when
+all you have is a commit.
 
 ## Standing policy
 
