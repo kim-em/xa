@@ -1,0 +1,24 @@
+# The collector as a systemd user service, for Linux. scripts/install.sh fills
+# in @ROOT@ and @POLICY@ and installs it as ~/.config/systemd/user/xa-daemon.service.
+# For it to run without a login session, the user needs lingering enabled:
+# `loginctl enable-linger $USER` (on NixOS, `users.users.<name>.linger = true`).
+[Unit]
+Description=xa collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=@ROOT@/.venv/bin/xa-daemon
+WorkingDirectory=%h
+# A unit inherits no login shell. ~/.local/bin is where `claude` lives, which a
+# monitor in `investigate` or `auto` mode launches.
+Environment=PATH=%h/bin:%h/.local/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin
+Environment=XA_POLICY=@POLICY@
+Restart=always
+RestartSec=10
+UMask=0077
+StandardOutput=append:%h/.local/state/xa/daemon.log
+StandardError=append:%h/.local/state/xa/daemon.log
+
+[Install]
+WantedBy=default.target

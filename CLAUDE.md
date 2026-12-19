@@ -1,34 +1,36 @@
 # xa
 
-## One machine collects, and it is carica
+## The hub is chungus2; carica keeps what only it can do
 
-The system LaunchDaemon runs on carica, under `com.kim.xa-daemon`, and writes
-`~/.cache/xa/snapshot.json` there, which `xa` reads. You reach both by ssh. The
-policy, meaning every monitor, threshold, prompt and action, lives in
-`~/metacortex/xa`, a separate git repository (`kim-em/metacortex`). Nothing in
-this repository should contain a domain-specific string; if a change seems to
-need one, it belongs there.
+Being moved, as of 2026-12-19. The target, which the `host` fields in
+`~/metacortex/xa/config.toml` already describe:
 
-A monitor that needs another host reaches it itself, over ssh: `monitors/machines`
-probes persica that way. The engine has no idea other machines exist, which is
-the point.
+- **chungus2** (NixOS) is the hub. It runs every monitor that needs only the
+  network, under the systemd user service `xa-daemon.service`, writes
+  `~/.cache/xa/snapshot.json`, and is where `xa` is read and answered
+  (acks, snoozes, sessions). Its checkout is `~/projects/xa`.
+- **carica** (macOS) runs the monitors and jobs that need it (the corpus, the
+  session-backup job, the ssh probes), under the system LaunchDaemon
+  `com.kim.xa-daemon`, and pushes their reports to chungus2 with
+  `ssh chungus2 xa ingest` after each tick. chungus2 cannot reach carica, so
+  nothing ever pulls.
 
-Persica keeps a checkout and a venv, so that tests run there, and nothing else.
-No LaunchAgent, no `~/.local/bin/xa`, no `~/.cache/xa`, no database. It is
-somewhere to edit and test from, not somewhere that runs. If `xa` is a command
-on the machine you are sitting at and that machine is not carica, something has
-been installed that should not have been.
+Until carica runs an engine that understands `host`, it still collects
+everything, in report mode, as before; nothing it does is visible outside
+carica. The cutover steps are in `~/metacortex/notes/xa-carica-cutover.md`.
 
-xa used to collect on carica and sync a snapshot to persica over HTTP; then it
-collected on persica alone. It does neither. A reference to `xa-sync`,
-`daemon_url` or port 8787 anywhere is stale, and so is a claim that the
-collector is the machine you edit on.
+Persica keeps a checkout and a venv for tests, and nothing else: no service,
+no `~/.cache/xa`, no database.
+
+A reference to `xa-sync`, `daemon_url` or port 8787 anywhere is stale.
 
 ## Changing behaviour
 
-Nothing you edit takes effect until carica has it. That is the cost of the
-split, and it is worth naming rather than rediscovering: an edited monitor on
-persica changes nothing at all, however many times you re-read `xa`.
+Nothing you edit takes effect until the machine that runs it has it (chungus2
+for most monitors, carica for the ones assigned there). An edited monitor on
+persica changes nothing at all, however many times you re-read `xa`. Below,
+"carica" and its launchctl commands stand for whichever machine runs the
+monitor; on chungus2 the restart is `systemctl --user restart xa-daemon`.
 
 - **A monitor executable** takes effect within a tick of reaching carica.
   `due()` hashes the file's bytes every 30 seconds, so an edited monitor is due
@@ -72,7 +74,7 @@ second look into a confirmation pass.
 
 ## Sessions run where the daemon does
 
-`xa open` launches an agent on carica through `ai-tmux` and records its stable
+`xa open` launches an agent on the machine you run it on (the hub) through `ai-tmux` and records its stable
 session name and working directory in `work_sessions`. A second `xa open`
 attaches that session in the terminal where the command was run instead of
 starting a rival. The ai-tmux registry survives a reboot and resumes the exact

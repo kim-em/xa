@@ -131,6 +131,46 @@ spend the quota every other monitor shares.
 xa tui                       # the same verbs, one keystroke each
 ```
 
+On Linux, `scripts/install.sh` installs a systemd user service,
+`xa-daemon.service`, instead. It keeps running after you log out only if
+lingering is enabled for your user (`loginctl enable-linger`).
+
+## More than one machine
+
+Usually one machine collects. When a monitor needs something only one machine
+has, assign it there, and have that machine push its reports to the machine
+you read on (the hub):
+
+```toml
+default_host = "hub"          # monitors that do not say run here
+
+[host.laptop]                 # what the laptop does with its reports
+push = ["ssh", "hub", "xa", "ingest"]
+
+[monitor.archive]
+exec = "monitors/archive"
+host = "laptop"               # or a list; `host = []` means every machine
+```
+
+A machine's name is its short hostname, or `$XA_HOST`. Each machine runs only
+the monitors and jobs assigned to it. After every tick, a machine with a
+`push` command pipes the latest reports of the monitors assigned to it by name
+into that command whenever one of them is newer than the last push. `xa ingest`
+on the hub keeps each report only if it is newer than the one it has, and
+refuses reports for monitors the config does not assign to the sender. The
+hub never connects to a leaf.
+
+Only facts travel. Acknowledgements, snoozes, modes and thresholds live on the
+hub. A pushed report ages from when it was collected, so a leaf that stops
+pushing shows up as its monitors going `unknown` after their TTL, as any
+silent monitor would. A leaf's own snapshot shows only what it runs.
+
+```sh
+xa push --dry-run           # what this machine would send
+xa push                     # send it now
+xa doctor                   # host, push state, and the collector service
+```
+
 ## Layout
 
 ```
@@ -145,6 +185,7 @@ src/xa/actions.py   prompt rendering and session launching
 src/xa/sessions.py  durable ai-tmux session creation and attachment
 src/xa/template.py  the small mustache subset prompts are written in
 src/xa/daemon.py    the collector loop
+src/xa/hub.py       pushing reports to the hub, and ingesting them there
 src/xa/tui.py       the interactive view
 ```
 

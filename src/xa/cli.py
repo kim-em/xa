@@ -324,10 +324,22 @@ def cmd_threshold(args) -> int:
     return 0
 
 
+def _refuse_elsewhere(cfg, monitor: str) -> None:
+    """A monitor assigned to another machine cannot be run from this one."""
+    spec = cfg.monitors.get(monitor)
+    if spec is not None and not spec.runs_on(cfg.host):
+        raise SystemExit(
+            f"xa: {monitor} runs on {', '.join(spec.hosts)}, not {cfg.host}; "
+            f"run it there and it reaches this machine on the next push"
+        )
+
+
 def cmd_collect(args) -> int:
     from .collect import collect, write_snapshot
 
     cfg = config_mod.load()
+    for name in args.monitors or []:
+        _refuse_elsewhere(cfg, name)
     store = _store()
     snapshot = collect(cfg, store, only=args.monitors or None, force=args.force)
     write_snapshot(snapshot, snapshot_path())
@@ -350,6 +362,8 @@ def cmd_run(args) -> int:
     except KeyError as exc:
         names = ", ".join(sorted(cfg.jobs)) or "none configured"
         raise SystemExit(f"xa: {exc.args[0]} (jobs: {names})") from None
+    if not spec.runs_on(cfg.host):
+        raise SystemExit(f"xa: job {spec.name} runs on {', '.join(spec.hosts)}, not {cfg.host}")
     try:
         status = run_job(spec, cfg)
     except JobBusy as exc:
@@ -388,6 +402,7 @@ def cmd_refresh(args) -> int:
                 f"xa: no monitor or item matching {args.target!r}"
             ) from None
 
+    _refuse_elsewhere(cfg, monitor)
     snapshot = collect(cfg, _store(), only=[monitor], force=True)
     write_snapshot(snapshot, snapshot_path())
     after = snapshot.to_json()
@@ -773,6 +788,79 @@ def cmd_tui(args) -> int:
     return tui_main()
 
 
+def cmd_ingest(args) -> int:
+    """Store reports pushed from another machine. Reads the payload on stdin."""
+    from .hub import ingest
+
+    try:
+        body = json.load(sys.stdin)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"xa: ingest: payload is not JSON: {exc}") from None
+    if not isinstance(body, dict):
+        raise SystemExit("xa: ingest: payload is not a JSON object")
+    cfg = config_mod.load()
+    try:
+        result = ingest(cfg, _store(), body)
+    except ValueError as exc:
+        raise SystemExit(f"xa: ingest: {exc}") from None
+    print(f"ingested {len(result['stored'])} report(s) from {body.get('host')}; "
+          f"{len(result['older'])} already current; {len(result['rejected'])} rejected")
+    for reason in result["rejected"]:
+        print(f"  rejected {reason}", file=sys.stderr)
+    # A push in which nothing was acceptable is a configuration that has
+    # drifted apart, and the sender should log it as a failure.
+    return 1 if result["rejected"] and not (result["stored"] or result["older"]) else 0
+
+
+def cmd_push(args) -> int:
+    """Send this machine's reports to the hub now."""
+    from .hub import payload, push
+
+    cfg = config_mod.load()
+    if args.dry_run:
+        json.dump(payload(cfg, _store()), sys.stdout, indent=1)
+        print()
+        return 0
+    if not cfg.push:
+        raise SystemExit(f"xa: no push command configured for {cfg.host} "
+                         f"(set [host.{cfg.host}] push in config.toml)")
+    state = push(cfg, _store(), force=True)
+    assert state is not None
+    if state["ok"]:
+        print(f"pushed {len(state['monitors'])} report(s): {', '.join(state['monitors'])}")
+        return 0
+    print(f"push failed: {state['error']}", file=sys.stderr)
+    return 1
+
+
+def _service_running() -> tuple[bool, str]:
+    """Whether the collector is running as a system service on this machine."""
+    if sys.platform == "darwin":
+        label = "com.kim.xa-daemon"
+        try:
+            service = subprocess.run(
+                ["launchctl", "print", f"system/{label}"],
+                capture_output=True, text=True,
+            )
+        except FileNotFoundError:
+            return False, "not running"
+        running = (
+            service.returncode == 0
+            and "state = running" in service.stdout
+            and "pid = " in service.stdout
+        )
+        return running, "running (system)" if running else "not running"
+    try:
+        service = subprocess.run(
+            ["systemctl", "--user", "is-active", "xa-daemon.service"],
+            capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        return False, "not running (no systemctl)"
+    running = service.stdout.strip() == "active"
+    return running, "running (systemd user)" if running else "not running"
+
+
 def cmd_doctor(args) -> int:
     cfg = config_mod.load()
     snap = snapshot_path()
@@ -796,21 +884,24 @@ def cmd_doctor(args) -> int:
     print(f"snapshot     {snap}   ({snapshot_state})")
     print(f"autonomy     {'enabled' if cfg.autonomy_enabled else 'disabled'}")
 
+    here = [n for n in cfg.monitors if cfg.runs_here(n)]
+    print(f"host         {cfg.host}   ({len(here)} of {len(cfg.monitors)} monitor(s) run here)")
+    if cfg.push:
+        from .hub import read_push_state
+
+        state = read_push_state()
+        if not state:
+            push_state = "never attempted"
+        elif state.get("ok"):
+            push_state = f"ok at {state.get('last_success')}"
+        else:
+            push_state = f"failing since {state.get('last_attempt')}: {state.get('error')}"
+            problems += 1
+        print(f"push         {' '.join(cfg.push)}   ({push_state})")
+
     label = "com.kim.xa-daemon"
-    try:
-        service = subprocess.run(
-            ["launchctl", "print", f"system/{label}"],
-            capture_output=True, text=True,
-        )
-    except FileNotFoundError:
-        service = None
-    service_running = (
-        service is not None
-        and service.returncode == 0
-        and "state = running" in service.stdout
-        and "pid = " in service.stdout
-    )
-    print(f"daemon       {'running (system)' if service_running else 'not running'}")
+    service_running, service_state = _service_running()
+    print(f"daemon       {service_state}")
     if not service_running:
         problems += 1
 
@@ -978,6 +1069,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("help", cmd_help, "how xa works (not just what its flags are)")
     s.add_argument("topic", nargs="?",
                    help="model, snooze, actions, monitors, jobs, thresholds, autonomy")
+
+    add("ingest", cmd_ingest, "store reports another machine pushed here (JSON on stdin)")
+
+    s = add("push", cmd_push, "send this machine's reports to the hub now")
+    s.add_argument("--dry-run", action="store_true", help="print the payload, send nothing")
 
     add("tui", cmd_tui, "interactive view: same verbs, one keystroke each")
     add("doctor", cmd_doctor, "check the installation")

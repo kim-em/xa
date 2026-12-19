@@ -247,11 +247,25 @@ def test_doctor_checks_the_system_daemon_and_snapshot_freshness(
         return SimpleNamespace(returncode=1, stdout="")
 
     monkeypatch.setattr(cli.subprocess, "run", run)
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
 
     assert cli.main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "running (system)" in out
     assert "fresh (" in out
+
+
+def test_doctor_checks_the_systemd_user_service_on_linux(home, monkeypatch, capsys):
+    def run(command, **kwargs):
+        if command[:3] == ["systemctl", "--user", "is-active"]:
+            return SimpleNamespace(returncode=0, stdout="active\n")
+        return SimpleNamespace(returncode=1, stdout="")
+
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    monkeypatch.setattr(cli.sys, "platform", "linux")
+
+    assert cli.main(["doctor"]) == 0
+    assert "running (systemd user)" in capsys.readouterr().out
 
 
 def test_doctor_fails_for_a_dead_daemon_and_stale_snapshot(

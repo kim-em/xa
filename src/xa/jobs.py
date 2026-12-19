@@ -157,7 +157,7 @@ def run_due_jobs(cfg: Config, now: datetime | None = None) -> list[dict[str, Any
     now = now or utcnow()
     results = []
     for spec in cfg.jobs.values():
-        if not spec.enabled or not due(spec, now):
+        if not spec.enabled or not spec.runs_on(cfg.host) or not due(spec, now):
             continue
         try:
             results.append(run_job(spec, cfg))

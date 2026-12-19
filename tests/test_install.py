@@ -1,6 +1,9 @@
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).parents[1]
@@ -53,6 +56,12 @@ def run_installer(tmp_path: Path, *, system_running: bool = True):
     return proc, log.read_text(), old, system_dir / "com.kim.xa-daemon.plist"
 
 
+launchd_only = pytest.mark.skipif(
+    sys.platform != "darwin", reason="the launchd installer and its fakes assume macOS"
+)
+
+
+@launchd_only
 def test_launchd_installer_migrates_the_user_agent_after_validation(tmp_path):
     proc, calls, old, installed = run_installer(tmp_path)
 
@@ -64,6 +73,7 @@ def test_launchd_installer_migrates_the_user_agent_after_validation(tmp_path):
     assert "kickstart -k system/com.kim.xa-daemon" in calls
 
 
+@launchd_only
 def test_launchd_installer_rolls_back_when_the_daemon_does_not_stay_up(tmp_path):
     proc, calls, old, _installed = run_installer(tmp_path, system_running=False)
 
@@ -72,3 +82,20 @@ def test_launchd_installer_rolls_back_when_the_daemon_does_not_stay_up(tmp_path)
     assert "bootout system/com.kim.xa-daemon" in calls
     assert "bootstrap gui/" in calls
     assert "restored the previous user agent" in proc.stderr
+
+
+def test_systemd_unit_is_rendered_for_this_checkout(tmp_path):
+    unit_dir = tmp_path / "units"
+    env = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "XA_POLICY": str(tmp_path / "policy"),
+        "XA_SYSTEMD_USER_DIR": str(unit_dir),
+        "XA_SYSTEMD_NO_START": "1",
+    }
+    subprocess.run([str(ROOT / "scripts" / "install-systemd.sh")], env=env, check=True,
+                   capture_output=True)
+    unit = (unit_dir / "xa-daemon.service").read_text()
+    assert f"ExecStart={ROOT}/.venv/bin/xa-daemon" in unit
+    assert f"XA_POLICY={tmp_path / 'policy'}" in unit
+    assert "@ROOT@" not in unit and "@POLICY@" not in unit
