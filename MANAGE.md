@@ -200,8 +200,13 @@ is looked at once per change of state rather than every iteration.
   rebase, so nothing is force-pushed; push only to the PR's own branch, on
   the remote the PR lives on (`gh pr view --json headRepository`). Build and
   test locally first, when the repository is buildable here. Work in a fresh
-  clone or worktree under `/tmp`, one PR per subagent, a few at a time, and
-  mind the shared GitHub rate limit.
+  clone or worktree under `/tmp`, and mind the shared GitHub rate limit.
+  **Disk:** chungus2's disk is shared with production Tau Ceti workers, and a
+  Mathlib worktree with its cache is about 5-8 GB (on 2026-12-20 the first
+  batch took ~100 GB in an hour and the Tau Ceti ops session asked for it
+  back). Run one or two fixes at a time, reuse one Mathlib worktree across
+  PRs instead of a fresh checkout plus cache each, and delete each tree as
+  soon as its branch is pushed. Check `df -h /` before starting a batch.
 - **Needs Kim** when the conflict is semantic (both sides changed the same
   logic), a proof broke in a way that needs mathematical choices, a reviewer
   has asked for a design change, or the fix would change what the PR does.
