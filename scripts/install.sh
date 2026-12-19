@@ -40,6 +40,14 @@ echo "==> symlink"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$ROOT/.venv/bin/xa" "$HOME/.local/bin/xa"
 
+if [[ "$(uname -s)" != "Darwin" ]]; then
+    echo "==> systemd user service"
+    "$ROOT/scripts/install-systemd.sh"
+    echo
+    echo "Done. Try: xa doctor"
+    exit 0
+fi
+
 echo "==> launchd"
 # xa used to collect on one host and sync a snapshot to the others. It does not
 # any more. Remove the sync agent here rather than by hand: it has KeepAlive, so

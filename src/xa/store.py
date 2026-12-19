@@ -295,6 +295,13 @@ class Store:
         )
 
     @synchronised
+    def report_collected_at(self, monitor: str) -> datetime | None:
+        row = self.db.execute(
+            "SELECT collected_at FROM latest_reports WHERE monitor = ?", (monitor,)
+        ).fetchone()
+        return parse_ts(row["collected_at"]) if row else None
+
+    @synchronised
     def fingerprint(self, monitor: str) -> str | None:
         row = self.db.execute(
             "SELECT fingerprint FROM latest_reports WHERE monitor = ?", (monitor,)

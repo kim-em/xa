@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import socket
 import tomllib
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -35,6 +36,27 @@ def policy_dir() -> Path:
         if path.is_dir():
             return path
     return Path(DEFAULT_POLICY_DIRS[0]).expanduser()
+
+
+def local_host() -> str:
+    """The name this machine answers to in a monitor's `host`.
+
+    `$XA_HOST` wins, for a machine whose hostname is unstable or unhelpful;
+    otherwise the short hostname, which is what `host = "..."` is written as.
+    """
+    env = os.environ.get("XA_HOST")
+    if env:
+        return env.strip()
+    return socket.gethostname().split(".", 1)[0]
+
+
+def _hosts(raw: Any, default: tuple[str, ...]) -> tuple[str, ...]:
+    """`host = "a"` or `host = ["a", "b"]`, falling back to the config default."""
+    if raw is None:
+        return default
+    if isinstance(raw, str):
+        return (raw,)
+    return tuple(str(h) for h in raw)
 
 
 def cache_dir() -> Path:
@@ -109,6 +131,14 @@ class MonitorSpec:
     options: dict[str, Any] = field(default_factory=dict)
     # Free-form fields used by declarative monitor kinds.
     raw: dict[str, Any] = field(default_factory=dict)
+    # Which machines run this monitor. Empty means every machine that collects.
+    # A monitor that needs something only one machine has (a local archive, a
+    # network only it can see) names that machine, and the others leave it to
+    # it; see `Config.push` for how its reports reach anyone else.
+    hosts: tuple[str, ...] = ()
+
+    def runs_on(self, host: str) -> bool:
+        return not self.hosts or host in self.hosts
 
     def fingerprint(self, root: Path) -> str:
         """A digest of what this monitor *is*.
@@ -146,6 +176,10 @@ class JobSpec:
     enabled: bool = True
     monitor: str | None = None
     options: dict[str, Any] = field(default_factory=dict)
+    hosts: tuple[str, ...] = ()
+
+    def runs_on(self, host: str) -> bool:
+        return not self.hosts or host in self.hosts
 
 
 @dataclass(slots=True)
@@ -159,6 +193,30 @@ class Config:
     snooze_hour: int = 9
     ack_expiry: timedelta = timedelta(days=90)
     raw: dict[str, Any] = field(default_factory=dict)
+    # The machine this process is running on; see `local_host`.
+    host: str = ""
+    # A command that carries this machine's reports to the machine you read
+    # on, given the payload on stdin: typically `ssh hub xa ingest`. Set per
+    # host, as `[host.<name>] push = [...]`. A machine that pushes is a leaf,
+    # and its own snapshot shows only what it runs.
+    push: list[str] = field(default_factory=list)
+
+    def runs_here(self, name: str) -> bool:
+        """Whether the monitor called `name` is collected on this machine."""
+        spec = self.monitors.get(name)
+        return spec is not None and spec.runs_on(self.host)
+
+    def pushed(self) -> list[str]:
+        """Monitors whose reports this machine sends to the hub.
+
+        Only monitors assigned to this machine by name. A monitor with no
+        `host` runs everywhere, including on the hub, so pushing it would have
+        two machines disagreeing about the same report.
+        """
+        return [
+            name for name, spec in self.monitors.items()
+            if spec.hosts and self.host in spec.hosts
+        ]
 
     def monitor(self, name: str) -> MonitorSpec:
         try:
@@ -182,19 +240,26 @@ class Config:
         return path if path.is_absolute() else (self.root / path)
 
 
-def load(root: Path | None = None) -> Config:
+def load(root: Path | None = None, host: str | None = None) -> Config:
     root = root or policy_dir()
     path = root / "config.toml"
     raw: dict[str, Any] = {}
     if path.exists():
         raw = tomllib.loads(path.read_text())
 
+    host = host or local_host()
+    host_block = (raw.get("host") or {}).get(host) or {}
+    # Where a monitor runs when it does not say. Unset, it runs everywhere,
+    # which is right for a single machine and wrong as soon as there are two.
+    default_hosts = _hosts(raw.get("default_host"), ())
     cfg = Config(
         root=root,
         autonomy_enabled=bool(raw.get("autonomy_enabled", False)),
         snooze_hour=int(raw.get("snooze_hour", 9)),
         ack_expiry=parse_duration(raw.get("ack_expiry")) or timedelta(days=90),
         raw=raw,
+        host=host,
+        push=[str(part) for part in host_block.get("push") or []],
     )
 
     for name, block in (raw.get("monitor") or {}).items():
@@ -229,6 +294,7 @@ def load(root: Path | None = None) -> Config:
             actions=actions,
             options=dict(block.get("options") or {}),
             raw=block,
+            hosts=_hosts(block.get("host"), default_hosts),
         )
     for name, block in (raw.get("job") or {}).items():
         if not block.get("exec"):
@@ -243,6 +309,7 @@ def load(root: Path | None = None) -> Config:
             enabled=bool(block.get("enabled", True)),
             monitor=block.get("monitor"),
             options=dict(block.get("options") or {}),
+            hosts=_hosts(block.get("host"), default_hosts),
         )
     return cfg
 

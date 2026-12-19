@@ -174,6 +174,19 @@ def run_monitor(
         return MonitorReport.crashed(spec.name, f"{type(exc).__name__}: {exc}"), duration_ms
 
 
+def shown(cfg: Config) -> set[str]:
+    """The monitors whose reports belong in this machine's snapshot.
+
+    Everything configured, unless this machine pushes to a hub. A leaf shows
+    only what it runs: the reports it kept from before it handed a monitor to
+    another machine would otherwise sit there ageing into `unknown`, a fault
+    about nothing.
+    """
+    if not cfg.push:
+        return set(cfg.monitors)
+    return {name for name, spec in cfg.monitors.items() if spec.runs_on(cfg.host)}
+
+
 def effective_policies(cfg: Config, store: Store | None) -> dict[str, MonitorPolicy]:
     """Config defaults with live overrides from the database layered on top."""
     policies = cfg.policies()
@@ -320,6 +333,7 @@ def build_snapshot(reports: list[MonitorReport], cfg: Config, store: Store,
         monitors=[
             {
                 "name": r.monitor,
+                "hosts": list(cfg.monitors[r.monitor].hosts) if r.monitor in cfg.monitors else [],
                 "ok": r.ok,
                 "collected_at": r.collected_at.isoformat(),
                 "error": r.error,
@@ -334,7 +348,7 @@ def build_snapshot(reports: list[MonitorReport], cfg: Config, store: Store,
 def snapshot_from_store(cfg: Config, store: Store, now: datetime | None = None) -> Snapshot:
     """Build the current picture from whatever each monitor last reported."""
     now = now or utcnow()
-    reports = [MonitorReport.from_json(raw) for raw in store.latest_reports(known=set(cfg.monitors))]
+    reports = [MonitorReport.from_json(raw) for raw in store.latest_reports(known=shown(cfg))]
     return build_snapshot(reports, cfg, store, now)
 
 
@@ -362,6 +376,10 @@ def collect(
                 continue
             if not spec.enabled:
                 continue
+            # Another machine's monitor. Its reports arrive through `xa ingest`
+            # and are already in the store, so they still appear below.
+            if not spec.runs_on(cfg.host):
+                continue
             if not force and not due(spec, store, now, cfg.root):
                 continue
             muted_keys = _muted_observation_keys(store.suppressions(), name, now)
@@ -380,7 +398,7 @@ def collect(
         # past its TTL, at which point the engine marks it unknown rather than
         # letting it quietly keep asserting health.
         fresh = {r.monitor for r in collected}
-        for raw in store.latest_reports(known=set(cfg.monitors)):
+        for raw in store.latest_reports(known=shown(cfg)):
             if raw["monitor"] not in fresh:
                 collected.append(MonitorReport.from_json(raw))
 
