@@ -107,11 +107,23 @@ short and give the reason, so a later edge case can be judged against it.
   whose title or detail would lead a reader to the wrong conclusion.
 - **Read-only investigation.** `xa why`, reading code, `gh` queries, logs,
   CI output, `xa investigate <uid>` for one item at a time.
-- **Drafts.** Anything with a "draft" action (personal log, Zulip replies, PR
+- **Drafts.** Anything with a "draft" action other than Zulip (personal log, PR
   comments): write the draft to a file under `.decisions/ref/`, and hand it
   off as a ledger entry pointing at the file. **Never post, send, comment,
   merge or push to anyone else's repository.** A draft goes to Kim, every
   time, however routine.
+- **Zulip: point, don't draft.** Kim answers Zulip herself; drafted replies
+  were not a good use of her time (2026-12-19). Instead keep
+  `.decisions/ref/zulip-attention.md` current, with two parts:
+  1. a *short* list (under ten) of threads that are urgent or important for
+     her, most urgent first, each with its URL and a sentence or two on why
+     it matters. Do the checking that sharpens a line (is it still open? did
+     the system already do it?) but don't write her reply;
+  2. channels and topics with *nothing* she needs to read, marked "mark read"
+     and/or "mute": bots, stale threads, channels she has already muted that still hold unreads.
+  One ledger entry points at the file. Refresh it when something new and
+  important arrives, not every iteration. Marking read and muting are hers
+  to approve, as are `xa`'s own `zulip-buried` "Draft a reply" actions.
 - **Small things.** Kim said on 2026-12-19 that the small cleanups are the
   loop's to do. That covers: broken or flaky tests (fix the cause, whether it
   is the test or the monitor); stale references in a watch list (follow a
