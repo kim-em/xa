@@ -211,7 +211,26 @@ is looked at once per change of state rather than every iteration.
   rebase on spec. List them in one ledger entry as "close, or keep and
   refresh?", grouped by repository; fix only the ones she keeps.
 - Never merge, close, retitle, or request reviews; never comment except as part
-  of an approved draft.
+  of an approved draft, or the bare commit sha below.
+- **Review suggestions** (the `waiting_on_me` bucket: a reviewer acted last).
+  Read the review. Apply suggestions that are mechanical (renames, docstrings,
+  a golf or rewrite the reviewer spelled out), push, and reply in that review
+  thread with *just* the commit sha, nothing else (Kim, 2026-12-20). Anything
+  that needs judgement goes into the batched needs-Kim ledger entry.
+- **Weekly stalled list.** Once a week (Monday AEDT), put one ledger entry
+  listing the `stalled` PRs (no reviewer engagement for 14+ days), grouped by
+  repository, each with its URL, age, and who could plausibly review it.
+
+### Other monitors that are acted on (Kim, 2026-12-20)
+
+- **downstream-build.** Leave a broken package alone until it has been broken
+  for 24 hours; nightly breakage often fixes itself. After that, investigate.
+  If the fix is completely routine (an adaptation to a lean4 rename or
+  deprecation), push it to the package's nightly-testing branch (downstream-lean
+  skill) and mention it in one line. Otherwise tell Kim what is broken and why.
+- **toolchains/stale.** Another session of Kim's does toolchain bumps; don't.
+  Raise only something egregious (a repository Kim relies on that is many
+  releases behind) or very old, as a ledger item.
 
 ### Ask first
 
