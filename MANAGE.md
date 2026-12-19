@@ -178,6 +178,40 @@ project. Never put these in the ledger. Items that only *mention* one of these
   revert, touches only `~/metacortex/xa` or this repository, and changes no
   threshold and no one else's repository.
 
+### Kim's own PRs: fix what is broken
+
+Kim, 2026-12-19: whenever `prs/mine` reports one of her open PRs as failing CI
+(`red`) or conflicting (`conflicts`), investigate it and decide whether the loop
+can fix it or it needs her. Keep one row per PR in `.decisions/ref/prs-triage.md`
+(repo#number | state seen | verdict | what was done or why it needs Kim), so a PR
+is looked at once per change of state rather than every iteration.
+
+- **Skip, for now,** a PR touched in the last 24 hours: some session of Kim's
+  is probably working on it (the TauCetiRoadmap batches arrive this way). Look
+  again once it has been idle a day.
+- **Route** PRs in the Palomar, LeanEval and Tau Ceti repositories to their
+  managers, like any other item from those projects.
+- **Fix without asking** when the fix is mechanical: merge the base branch to
+  resolve conflicts that are mechanical (imports, renames, neighbouring
+  lines); adapt to an upstream rename or deprecation; fix a lint, style or
+  docstring failure; rerun a check that failed for infrastructure reasons
+  (runner lost, network, cache) after reading its log. Merge rather than
+  rebase, so nothing is force-pushed; push only to the PR's own branch, on
+  the remote the PR lives on (`gh pr view --json headRepository`). Build and
+  test locally first, when the repository is buildable here. Work in a fresh
+  clone or worktree under `/tmp`, one PR per subagent, a few at a time, and
+  mind the shared GitHub rate limit.
+- **Needs Kim** when the conflict is semantic (both sides changed the same
+  logic), a proof broke in a way that needs mathematical choices, a reviewer
+  has asked for a design change, or the fix would change what the PR does.
+  These go into one ledger entry per batch, each with the URL and a sentence
+  on what is wrong and what the options are.
+- **Long-idle PRs** (draft or not, no activity for 60+ days) are not worth a
+  rebase on spec. List them in one ledger entry as "close, or keep and
+  refresh?", grouped by repository; fix only the ones she keeps.
+- Never merge, close, retitle, or request reviews; never comment except as part
+  of an approved draft.
+
 ### Ask first
 
 - **Loosening or tightening a threshold**, or changing an interval, when the
