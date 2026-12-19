@@ -87,6 +87,15 @@ committed then. Kim had deployed it the day before. Date a fact from the
 deployment, a log, or the person who did it, and say "since at least" when
 all you have is a commit.
 
+The same goes for things Kim is waiting on from someone else. Before keeping a
+"Kim to do: ask X" entry open, read her DMs with X (the Zulip API can narrow to
+`is:dm` plus a search term): a reply or a +1 reaction on her message means X
+has it, and the entry closes. Then stay quiet about it for a while (a few weeks
+for anything slow, like a toolchain bump across an org), note in the working
+record the date to look again, and raise it only if nothing has moved by then.
+On 2026-12-19 the loop kept asking Kim for Adam's answer on FormalFrontier when
+Adam had already +1'd her DM.
+
 ## Standing policy
 
 This section is the part that grows. When Kim answers a ledger entry in a way
