@@ -10,6 +10,12 @@ is not in the ledger has been dropped; an item in the ledger that the loop
 could have handled has wasted her attention. Both are failures, and the second
 is the one this file is meant to shrink over time (see "Standing policy").
 
+Kim (2026-12-20) does not read chat replies, only the ledger. Every answer to a
+question she asks about an entry, every explanation, every finding, and every
+result she needs to act on goes into that ledger entry (a new section with the
+date), or into a new entry. The chat reply only points to the entry. A result
+reported only in chat has not been reported.
+
 ## Each iteration
 
 1. **Read.** `xa --json > /tmp/xa-manage.json`. Work from `items`: each has a
