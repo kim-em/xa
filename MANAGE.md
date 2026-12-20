@@ -207,6 +207,12 @@ is looked at once per change of state rather than every iteration.
   back). Run one or two fixes at a time, reuse one Mathlib worktree across
   PRs instead of a fresh checkout plus cache each, and delete each tree as
   soon as its branch is pushed. Check `df -h /` before starting a batch.
+- **Private repositories have no CI.** GitHub Actions on Kim's personal
+  account is out of paid minutes (2026-12-20), and she is not topping it up.
+  For a private repo, local build and test evidence is enough to call a fix
+  done (and to merge, where she has asked for a merge); say what was and wasn't
+  run. When a private repo keeps needing CI, recommend making it public or
+  transferring it to leanprover, which has paid CI.
 - **Needs Kim** when the conflict is semantic (both sides changed the same
   logic), a proof broke in a way that needs mathematical choices, a reviewer
   has asked for a design change, or the fix would change what the PR does.
