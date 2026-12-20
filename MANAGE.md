@@ -119,6 +119,12 @@ card has no running manager; that is a fact for Kim, not a question about the
 project. Never put these in the ledger. Items that only *mention* one of these
 (a person asking Kim something personal, say) are still Kim's.
 
+### Not Kim's problem: cslib
+
+Kim (2026-12-20): cslib review requests are not her problem, even where she is
+a listed codeowner. Ignore them: no ledger entries, no pre-reviews, no
+hand-offs. The xa review-queue query excludes `leanprover/cslib`.
+
 ### Handle without asking
 
 - **Monitors that measure wrong.** When an item's claim is false on checking
