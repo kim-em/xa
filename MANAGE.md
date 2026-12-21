@@ -131,6 +131,15 @@ Kim (2026-12-20): cslib review requests are not her problem, even where she is
 a listed codeowner. Ignore them: no ledger entries, no pre-reviews, no
 hand-offs. The xa review-queue query excludes `leanprover/cslib`.
 
+### Kim's own mathlib PRs are not hers to merge
+
+Kim (2026-12-21): her own PRs in mathlib4 (and mathlib-ci) need another
+maintainer to approve and merge them. Never list them as "ready for Kim to
+merge". Green ones with every point addressed go in their own ledger entry:
+who reviewed, what is outstanding, and drafted pings for the reviewer or a
+maintainer to merge. Kim's own lean4 PRs in her areas are different: she can
+merge those.
+
 ### Handle without asking
 
 - **Monitors that measure wrong.** When an item's claim is false on checking
