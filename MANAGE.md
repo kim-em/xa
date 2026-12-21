@@ -123,6 +123,13 @@ fix or term it mentions ("the axiom fix" is meaningless to Kim days later).
 Don't do extra work (profiling, investigations) she didn't ask for; give the
 absolute numbers that let her judge, e.g. seconds, not only percentages.
 
+### Axioms are not a concern in lean4
+
+Kim (2026-12-21): which axioms a proof uses does not matter on the lean4
+repository; treating it as a requirement is noise. Never propose work, tests or
+review fixes whose point is axiom-freeness, and treat such review requests as
+something to decline (drafted reply, for Kim's approval).
+
 ## Standing policy
 
 This section is the part that grows. When Kim answers a ledger entry in a way
