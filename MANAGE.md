@@ -109,6 +109,16 @@ which is exactly what Adam is doing. Before raising something, check the working
 record for a quiet period it falls under; if it does, note it there and say
 nothing.
 
+### Ledger entries are always in their current form
+
+Kim (2026-12-21): "you should be rewriting decisions into their modern forms,
+the historical churn really doesn't help me." When anything changes on an open
+entry (an answer, a result, a new sub-question), rewrite the whole entry so it
+reads as now: what stands, what is still asked, options, recommendation. No
+dated "update" sections, nothing already done, no superseded options. Once Kim
+has answered and the rest is my work, resolve the entry and track the work in
+the working record; reopen with a new entry only if something needs her again.
+
 ## Standing policy
 
 This section is the part that grows. When Kim answers a ledger entry in a way
