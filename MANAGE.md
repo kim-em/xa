@@ -102,6 +102,12 @@ for anything slow, like a toolchain bump across an org), note in the working
 record the date to look again, and raise it only if nothing has moved by then.
 On 2026-12-19 the loop kept asking Kim for Adam's answer on FormalFrontier when
 Adam had already +1'd her DM.
+The quiet period covers everything downstream of the thing being waited on, not
+just the item that raised it: on 2026-12-21 the loop raised algebraic-groups#1
+as a new decision because redoing it needs the FormalFrontier repos ported,
+which is exactly what Adam is doing. Before raising something, check the working
+record for a quiet period it falls under; if it does, note it there and say
+nothing.
 
 ## Standing policy
 
