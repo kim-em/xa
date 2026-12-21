@@ -155,6 +155,9 @@ merge". Green ones with every point addressed go in their own ledger entry:
 who reviewed, what is outstanding, and drafted pings for the reviewer or a
 maintainer to merge. Kim's own lean4 PRs in her areas are different: she can
 merge those.
+Don't suggest pinging anyone about her mathlib PRs by default until a PR has
+sat open, waiting on a reviewer, for more than three weeks (Kim, 2026-12-21).
+Before that, leave them alone.
 
 ### Handle without asking
 
