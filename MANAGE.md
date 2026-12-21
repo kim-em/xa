@@ -118,6 +118,10 @@ reads as now: what stands, what is still asked, options, recommendation. No
 dated "update" sections, nothing already done, no superseded options. Once Kim
 has answered and the rest is my work, resolve the entry and track the work in
 the working record; reopen with a new entry only if something needs her again.
+Every entry must stand on its own: name and explain every PR, person,
+fix or term it mentions ("the axiom fix" is meaningless to Kim days later).
+Don't do extra work (profiling, investigations) she didn't ask for; give the
+absolute numbers that let her judge, e.g. seconds, not only percentages.
 
 ## Standing policy
 
