@@ -32,8 +32,13 @@ reported only in chat has not been reported.
    items have vanished from `xa` get a final line saying so, then are deleted
    when their ledger entry is resolved.
 3. **Triage** each new item, faults first, then pending, then below-threshold.
-   Backlog and status items are context: read them, and act only on a sharp
-   change (a backlog doubling, a status turning into nonsense).
+   Backlog items are work, not context: the point of the loop is to grind
+   them down (Kim, 2026-12-22: "grind our way down through all the alerts and
+   messages from xa, automating as much as we can"). Each iteration, take the
+   next untriaged slice of a backlog (`prs/mine` buckets, unanswered Zulip,
+   the review queue) and handle, route or ask about it, as for any other
+   item. "No new alerts" is never a status while a backlog has untriaged
+   entries. Status items are context: act only when one turns into nonsense.
    For each, decide one of:
    - **Handle**: the policy below allows it. Do it, record it.
    - **Ask**: put it in the ledger (`ledger.sh new`), with the facts, 2 to 4
